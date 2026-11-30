@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لینک‌ساز</title>
+<style>
+:root {
+  --bg: #edf2f8; --surface: #fff; --ink: #13213c; --muted: #52627e; --line: #d3ddeb;
+  --lapis: #1d479f; --turq: #0a857f; --soft: #d3f1ee; --danger: #b02b26;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d1424; --surface: #161f36; --ink: #e8eef9; --muted: #9dacc8; --line: #2b395c;
+    --lapis: #2b57bd; --turq: #3accc1; --soft: #11434a; --danger: #ff8d82;
+  }
+}
+* { box-sizing: border-box; }
+html { color-scheme: light dark; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.75 Vazirmatn, Tahoma, system-ui, sans-serif; }
+[hidden] { display: none !important; }
+main { max-width: 600px; margin: 0 auto; padding: 16px 16px 48px; }
+header { padding: 26px 18px; border-radius: 26px; color: #fff; text-align: center;
+  background: var(--lapis) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cpath fill='none' stroke='white' stroke-opacity='.14' d='M14 14h28v28H14zM28 8.2L47.8 28 28 47.8 8.2 28zM28 0v8.2M28 47.8V56M0 28h8.2M47.8 28H56'/%3E%3C/svg%3E"); }
+h1 { margin: 0; font-size: 1.7rem; }
+header p { margin: 4px 0 0; }
+section { margin-top: 16px; padding: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; }
+h2 { margin: 0 0 4px; font-size: 1.15rem; }
+.hint { margin: 0 0 14px; color: var(--muted); font-size: .92rem; }
+button, .button, input { font: inherit; min-height: 48px; border-radius: 12px; }
+button, .button { display: inline-flex; align-items: center; justify-content: center; padding: 6px 18px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink); text-decoration: none; }
+.primary { background: var(--lapis); border-color: var(--lapis); color: #fff; font-weight: 700; }
+.wide { width: 100%; }
+.danger { color: var(--danger); }
+:focus-visible, .wide:focus-within { outline: 3px solid var(--turq); outline-offset: 2px; }
+#file { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.wide:has(input:disabled) { opacity: .5; }
+input[type=url], input[readonly] { width: 100%; padding: 9px 12px; direction: ltr; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+input[readonly] { border-color: var(--turq); font-size: .9rem; }
+.progress { margin-top: 14px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; overflow-wrap: anywhere;
+  background: linear-gradient(to left, var(--soft) var(--p, 0%), transparent var(--p, 0%)); }
+.result { margin-top: 14px; }
+.result p { margin: 0 0 6px; font-weight: 700; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.error { margin-top: 14px; color: var(--danger); font-weight: 700; }
+ol { padding-inline-start: 22px; margin: 0 0 14px; }
+ul { list-style: none; margin: 0; padding: 0; }
+li.saved { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 10px 0; border-top: 1px solid var(--line); }
+li.saved span { min-width: 0; overflow-wrap: anywhere; }
+li.saved small { display: block; color: var(--muted); }
+#toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 90vw;
+  padding: 8px 18px; border-radius: 999px; background: var(--ink); color: var(--bg); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>لینک‌ساز</h1>
+    <p>فایل بده، لینک دانلود بگیر و بفرست</p>
+  </header>
+
+  <noscript>
+    <section>
+      <p class="error">این صفحه اینجا کامل اجرا نشد. فایل را با Chrome باز کن، یا مستقیم در سایت <a href="https://gofile.io">gofile.io</a> آپلود کن.</p>
+    </section>
+  </noscript>
+
+  <!-- روش ۱: آپلود مستقیم در Gofile -->
+  <section>
+    <h2>آپلود سریع، بدون ثبت‌نام</h2>
+    <p class="hint">برای فایل تا ۵ گیگابایت. گیرنده صفحه‌ی دانلود را می‌بیند و دکمه‌ی دانلود را می‌زند. لینک موقت است.</p>
+    <label class="button primary wide">انتخاب فایل و آپلود
+      <input type="file" id="file">
+    </label>
+    <div id="uploading" hidden>
+      <div class="progress" id="progress">
+        <strong id="fileName" dir="auto"></strong>
+        <div id="status" role="status"></div>
+      </div>
+      <div class="actions"><button type="button" class="danger" id="cancel">لغو آپلود</button></div>
+    </div>
+    <div id="uploadResult"></div>
+    <div id="failed" hidden>
+      <p class="error" id="failText" role="alert"></p>
+      <div class="actions">
+        <button type="button" class="primary" id="retry">تلاش دوباره</button>
+        <a class="button" href="https://gofile.io" target="_blank" rel="noopener">باز کردن سایت Gofile</a>
+        <a class="button" href="https://www.swisstransfer.com" target="_blank" rel="noopener">سایت جایگزین: SwissTransfer</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- روش ۲: لینک مستقیم گوگل درایو -->
+  <section>
+    <h2>لینک مستقیم با گوگل درایو</h2>
+    <p class="hint">برای اینترنت ضعیف و فایل‌هایی که باید بمانند. تا وقتی فایل را پاک نکنی لینک می‌ماند. فضای رایگان حساب گوگل ۱۵ گیگابایت است.</p>
+    <ol>
+      <li>فایل را در برنامه‌ی Drive آپلود کن.</li>
+      <li>در بخش Share، دسترسی را از Restricted به <bdi>Anyone with the link</bdi> تغییر بده و لینک را کپی کن.</li>
+      <li>لینک را اینجا بچسبان.</li>
+    </ol>
+    <form id="driveForm">
+      <input type="url" id="driveLink" placeholder="https://drive.google.com/file/d/..." aria-label="لینک گوگل درایو" required>
+      <div class="actions"><button class="primary wide">ساخت لینک مستقیم</button></div>
+    </form>
+    <p class="error" id="driveError" role="alert" hidden></p>
+    <div id="driveResult"></div>
+  </section>
+
+  <section id="history" hidden>
+    <h2>لینک‌های قبلی</h2>
+    <ul id="historyList"></ul>
+    <div class="actions"><button type="button" class="danger" id="clearHistory">پاک کردن این فهرست</button></div>
+  </section>
+</main>
+<div id="toast" role="status" hidden></div>
+
+<script>
+'use strict';
+var UPLOAD_URL = 'https://upload.gofile.io/uploadfile';
+var HISTORY_KEY = 'linksaz-history';
+function $(id) { return document.getElementById(id); }
+
+function make(tag, attributes, text) {
+  var node = document.createElement(tag);
+  Object.keys(attributes || {}).forEach(function (key) { node.setAttribute(key, attributes[key]); });
+  if (text) node.textContent = text;
+  return node;
+}
+
+var toastTimer;
+function toast(message) {
+  $('toast').textContent = message;
+  $('toast').hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { $('toast').hidden = true; }, 2500);
+}
+
+function copy(text) {
+  function oldWay() {
+    var area = make('textarea');
+    area.value = text;
+    document.body.appendChild(area);
+    area.select();
+    var ok = document.execCommand('copy');
+    area.remove();
+    if (ok) toast('لینک کپی شد');
+    else prompt('لینک را کپی کن:', text);
+  }
+  if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { toast('لینک کپی شد'); }, oldWay);
+  else oldWay();
+}
+
+function copyButton(link) {
+  var button = make('button', { type: 'button', 'class': 'primary' }, 'کپی لینک');
+  button.addEventListener('click', function () { copy(link); });
+  return button;
+}
+
+function showResult(box, title, link) {
+  var wrap = make('div', { 'class': 'result' });
+  var field = make('input', { readonly: '', 'aria-label': 'لینک دانلود' });
+  field.value = link;
+  field.addEventListener('focus', function () { field.select(); });
+  var actions = make('div', { 'class': 'actions' });
+  actions.appendChild(copyButton(link));
+  if (navigator.share) {
+    var share = make('button', { type: 'button' }, 'فرستادن');
+    share.addEventListener('click', function () { navigator.share({ url: link }).catch(function () {}); });
+    actions.appendChild(share);
+  }
+  wrap.append(make('p', {}, title), field, actions);
+  box.replaceChildren(wrap);
+}
+
+/* ---------- لینک‌های قبلی (فقط در همین گوشی) ---------- */
+function readHistory() {
+  try { return JSON.parse(localStorage.getItem(HISTORY_KEY)) || []; } catch (e) { return []; }
+}
+function drawHistory(items) {
+  $('history').hidden = !items.length;
+  $('historyList').replaceChildren.apply($('historyList'), items.map(function (item) {
+    var row = make('li', { 'class': 'saved' });
+    var label = make('span', { dir: 'auto' }, item.name);
+    label.appendChild(make('small', {}, item.date));
+    row.append(label, copyButton(item.link));
+    return row;
+  }));
+}
+function remember(name, link) {
+  var items = readHistory().filter(function (item) { return item.link !== link; });
+  items.unshift({ name: name, link: link, date: new Date().toLocaleDateString('fa-IR') });
+  items = items.slice(0, 30);
+  try { localStorage.setItem(HISTORY_KEY, JSON.stringify(items)); } catch (e) {}
+  drawHistory(items);
+}
+$('clearHistory').addEventListener('click', function () {
+  if (!confirm('فهرست لینک‌ها پاک شود؟')) return;
+  try { localStorage.removeItem(HISTORY_KEY); } catch (e) {}
+  drawHistory([]);
+});
+drawHistory(readHistory());
+
+/* ---------- روش ۱: آپلود ---------- */
+var request = null;
+var lastFile = null;
+var wakeLock = null;
+
+function number(n) { return n.toLocaleString('fa-IR', { maximumFractionDigits: 1 }); }
+function sizeText(bytes) {
+  if (bytes >= 1073741824) return number(bytes / 1073741824) + ' گیگابایت';
+  if (bytes >= 1048576) return number(bytes / 1048576) + ' مگابایت';
+  return number(bytes / 1024) + ' کیلوبایت';
+}
+
+function keepAwake(on) {
+  try {
+    if (on && navigator.wakeLock) {
+      navigator.wakeLock.request('screen').then(function (lock) {
+        if (request) wakeLock = lock; else lock.release();
+      }, function () {});
+    } else if (!on && wakeLock) {
+      wakeLock.release();
+      wakeLock = null;
+    }
+  } catch (e) {}
+}
+
+function finish() {
+  request = null;
+  keepAwake(false);
+  $('uploading').hidden = true;
+  $('file').disabled = false;
+}
+
+function fail(message) {
+  finish();
+  $('failText').textContent = message;
+  $('failed').hidden = false;
+}
+
+function upload(file) {
+  lastFile = file;
+  $('failed').hidden = true;
+  $('uploadResult').replaceChildren();
+  $('uploading').hidden = false;
+  $('file').disabled = true;
+  $('fileName').textContent = file.name;
+  $('status').textContent = 'در حال شروع… ' + sizeText(file.size);
+  $('progress').style.setProperty('--p', '0%');
+
+  var started = Date.now();
+  var xhr = new XMLHttpRequest();
+  request = xhr;
+  xhr.open('POST', UPLOAD_URL);
+  xhr.upload.addEventListener('progress', function (event) {
+    if (!event.lengthComputable) return;
+    var percent = Math.floor(event.loaded / event.total * 100);
+    var speed = event.loaded / Math.max(1, (Date.now() - started) / 1000);
+    var left = (event.total - event.loaded) / speed;
+    var message = number(percent) + '٪ از ' + sizeText(file.size);
+    if (percent >= 100) message = 'آپلود شد، منتظر لینک…';
+    else if (Date.now() - started > 3000) message += left < 60 ? '، کمتر از یک دقیقه مانده' : '، حدود ' + number(Math.ceil(left / 60)) + ' دقیقه مانده';
+    $('status').textContent = message;
+    $('progress').style.setProperty('--p', percent + '%');
+  });
+  xhr.addEventListener('load', function () {
+    var answer = null;
+    try { answer = JSON.parse(xhr.responseText); } catch (e) {}
+    var link = answer && answer.status === 'ok' && answer.data && answer.data.downloadPage;
+    if (xhr.status === 200 && typeof link === 'string' && link.indexOf('https://') === 0) {
+      finish();
+      showResult($('uploadResult'), 'لینک دانلود آماده است', link);
+      remember(file.name, link);
+    } else if (xhr.status === 429) {
+      fail('سرویس می‌گوید درخواست‌ها زیاد شده. کمی بعد دوباره امتحان کن.');
+    } else {
+      fail('سرویس فایل را قبول نکرد (کد ' + number(xhr.status) + '). از یکی از سایت‌های زیر استفاده کن.');
+    }
+  });
+  xhr.addEventListener('error', function () {
+    fail('آپلود کامل نشد. اینترنت را بررسی کن و دوباره امتحان کن. اگر همان اول خطا می‌دهد، سایت‌های زیر را امتحان کن.');
+  });
+  var data = new FormData();
+  data.append('file', file);
+  xhr.send(data);
+  keepAwake(true);
+}
+
+$('file').addEventListener('change', function () {
+  var file = this.files[0];
+  this.value = '';
+  if (!file) return;
+  if (!file.size) { fail('این فایل خالی است.'); return; }
+  upload(file);
+});
+$('retry').addEventListener('click', function () { if (lastFile && lastFile.size) upload(lastFile); });
+$('cancel').addEventListener('click', function () {
+  if (request) request.abort();
+  finish();
+});
+window.addEventListener('beforeunload', function (event) {
+  if (request) { event.preventDefault(); event.returnValue = ''; }
+});
+
+/* ---------- روش ۲: تبدیل لینک گوگل درایو ---------- */
+function directDriveLink(text) {
+  var url;
+  try { url = new URL(text.trim()); } catch (e) { return null; }
+  if (['drive.google.com', 'drive.usercontent.google.com', 'docs.google.com'].indexOf(url.hostname) === -1) return null;
+  var inPath = url.pathname.match(/\/file(?:\/u\/\d+)?\/d\/([\w-]{10,})/);
+  var id = inPath ? inPath[1] : null;
+  if (!id && /^\/(u\/\d+\/)?(open|uc|download)$/.test(url.pathname)) id = url.searchParams.get('id');
+  if (!id || !/^[\w-]{10,}$/.test(id)) return null;
+  var link = 'https://drive.usercontent.google.com/download?id=' + id + '&export=download&confirm=t';
+  var key = url.searchParams.get('resourcekey');
+  if (key) link += '&resourcekey=' + encodeURIComponent(key);
+  return link;
+}
+
+$('driveForm').addEventListener('submit', function (event) {
+  event.preventDefault();
+  var text = $('driveLink').value;
+  var link = directDriveLink(text);
+  $('driveError').hidden = !!link;
+  $('driveResult').replaceChildren();
+  if (!link) {
+    $('driveError').textContent = /\/folders\//.test(text)
+      ? 'این لینک یک پوشه است. لینک خود فایل را کپی کن.'
+      : 'این لینک فایل گوگل درایو نیست. لینک را از بخش Share همان فایل کپی کن.';
+    return;
+  }
+  showResult($('driveResult'), 'لینک مستقیم آماده است', link);
+  remember('فایل گوگل درایو', link);
+});
+</script>
+</body>
+</html>
